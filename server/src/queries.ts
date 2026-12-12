@@ -1,6 +1,6 @@
-// Read-only queries over all 45 records. Shared by REST endpoints and /ask.
+﻿// Read-only queries over all 45 records. Shared by REST endpoints and /ask.
 import { ITEM_IDS, ITEM_TITLES, STUDENTS, Student } from "./data";
-import { computeGrade, Item } from "./grading";
+import { computeGrade, countedPoints, Item } from "./grading";
 
 export interface Filter {
   q?: string; // name substring
@@ -38,7 +38,8 @@ export function rowOf(s: Student) {
     grade: gradeOf(s),
     missingCount: s.items.filter((i) => i.status === "missing").length,
     pendingCount: s.items.filter((i) => i.status === "pending").length,
-    items: s.items,
+    // adjusted = earned points after late penalty (null while awaiting grading), so clients never re-implement grading
+    items: s.items.map((i) => ({ ...i, adjusted: countedPoints(i)?.earned ?? null })),
   };
 }
 
@@ -98,3 +99,4 @@ export function resolveStudentName(query: string): Resolution {
 }
 
 export { ITEM_TITLES, ITEM_IDS };
+
