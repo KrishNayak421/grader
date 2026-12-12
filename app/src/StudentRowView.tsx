@@ -2,10 +2,11 @@ import React, { memo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { itemStatus, pct, summary, TYPE_LABEL } from "./format";
 import { ItemType, StudentRow } from "./types";
+import { Button } from "./ui";
 
 const TYPES: ItemType[] = ["quiz", "assignment", "midterm"];
 
-function Row({ student, expanded, onToggle }: { student: StudentRow; expanded: boolean; onToggle: (id: number) => void }) {
+function Row({ student, expanded, onToggle, onOpen }: { student: StudentRow; expanded: boolean; onToggle: (id: number) => void; onOpen: (s: StudentRow) => void }) {
   const grade = pct(student.grade);
   return (
     <View style={styles.card}>
@@ -27,6 +28,9 @@ function Row({ student, expanded, onToggle }: { student: StudentRow; expanded: b
       </Pressable>
       {expanded && (
         <View style={styles.details}>
+          <View style={{ marginTop: 10, alignItems: "flex-start" }}>
+            <Button label={`View ${student.name} details`} onPress={() => onOpen(student)} secondary />
+          </View>
           {TYPES.map((type) => (
             <View key={type} style={styles.group}>
               <Text style={styles.groupTitle} accessibilityRole="header">{TYPE_LABEL[type]}</Text>

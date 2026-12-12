@@ -28,3 +28,36 @@ export interface StudentsPage {
   total: number;
   nextPage: number | null;
 }
+
+/** Server-side gradebook filter (applied before pagination). */
+export interface Filter {
+  q?: string;
+  below?: number;
+  missing?: string;
+  pending?: string;
+}
+
+export interface CategoryResult {
+  type: ItemType;
+  earned: number;
+  possible: number;
+  percent: number | null;
+}
+
+export interface StudentDetail extends StudentRow {
+  categories: CategoryResult[];
+  missingItems: Item[];
+  pendingItems: Item[];
+  lateItems: Item[];
+}
+
+export interface Overview {
+  studentCount: number;
+  gradedStudentCount: number;
+  classAverage: number | null;
+  belowSixtyCount: number;
+  missingItemCount: number;
+  missingStudentCount: number;
+  pendingItemCount: number;
+  pendingStudentCount: number;
+}

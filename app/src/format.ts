@@ -1,4 +1,4 @@
-import { Item, StudentRow } from "./types";
+import type { Filter, Item, StudentRow } from "./types";
 
 // Display-only rounding. The server returns unrounded values.
 export const pct = (g: number | null) => (g === null ? "No grade yet" : `${Math.round(g * 10) / 10}%`);
@@ -24,3 +24,18 @@ export function itemStatus(i: Item): { label: string; detail: string } {
 }
 
 export const TYPE_LABEL = { quiz: "Quizzes", assignment: "Assignments", midterm: "Midterm" } as const;
+
+const ITEM_TITLE: Record<string, string> = {
+  q1: "Quiz 1", q2: "Quiz 2", q3: "Quiz 3", q4: "Quiz 4", q5: "Quiz 5",
+  a1: "Assignment 1", a2: "Assignment 2", a3: "Assignment 3", m1: "Midterm",
+};
+
+export function describeFilter(f: Filter): string[] {
+  const out: string[] = [];
+  if (f.q) out.push(`Name contains "${f.q}"`);
+  if (f.below !== undefined) out.push(`Grade below ${f.below}%`);
+  if (f.missing) out.push(`Missing ${ITEM_TITLE[f.missing] ?? f.missing}`);
+  if (f.pending) out.push(`${ITEM_TITLE[f.pending] ?? f.pending} awaiting grading`);
+  return out;
+}
+export const hasFilter = (f: Filter) => describeFilter(f).length > 0;

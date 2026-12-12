@@ -1,57 +1,138 @@
 import { StatusBar } from "expo-status-bar";
-import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, BackHandler, FlatList, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { fetchStudents } from "./src/api";
 import { API_BASE_URL } from "./src/config";
+import { DetailScreen } from "./src/DetailScreen";
+import { describeFilter, hasFilter } from "./src/format";
+import { OverviewCard } from "./src/OverviewCard";
+import { Pager, PagerState } from "./src/pager";
 import { StudentRowView } from "./src/StudentRowView";
-import { StudentRow } from "./src/types";
+import type { Filter, StudentRow } from "./src/types";
+import { Button } from "./src/ui";
 
-// Phase 2: first page only (20 students), expansion uses data already in the list.
 export default function App() {
-  const [students, setStudents] = useState<StudentRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Filter>({});
+  const [search, setSearch] = useState("");
   const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [selected, setSelected] = useState<{ id: number; name: string } | null>(null);
+  const [overviewKey, setOverviewKey] = useState(0);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      setStudents((await fetchStudents(1)).students);
-    } catch (e: any) {
-      setError(e.message ?? "Something went wrong");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-  useEffect(() => { load(); }, [load]);
+  const [state, setState] = useState<PagerState | null>(null);
+  const pagerRef = useRef<Pager | null>(null);
+  if (!pagerRef.current) pagerRef.current = new Pager(fetchStudents, setState);
+  const pager = pagerRef.current;
+  useEffect(() => () => pager.dispose(), [pager]);
 
-  const toggle = useCallback((id: number) => setExpandedId((cur) => (cur === id ? null : id)), []);
+  // Server-side filtering: any filter change is a fresh load of page 1.
+  const filterKey = JSON.stringify(filter);
+  useEffect(() => { setExpandedId(null); pager.load(filter); }, [filterKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Debounce the name search into the filter.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setFilter((f) => ((f.q ?? "") === search.trim() ? f : { ...f, q: search.trim() || undefined }));
+    }, 350);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  // Android back button closes the detail screen.
+  useEffect(() => {
+    if (!selected) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => { setSelected(null); return true; });
+    return () => sub.remove();
+  }, [selected]);
+
+  const toggle = useCallback((id: number) => setExpandedId((c) => (c === id ? null : id)), []);
+  const open = useCallback((s: StudentRow) => setSelected({ id: s.id, name: s.name }), []);
+  const onRefresh = useCallback(() => { pager.refresh(); setOverviewKey((k) => k + 1); }, [pager]);
+  const clearFilters = useCallback(() => { setSearch(""); setFilter({}); }, []);
+  const toggleBelow = useCallback(() => setFilter((f) => ({ ...f, below: f.below === 60 ? undefined : 60 })), []);
+
+  const header = useMemo(
+    () => (
+      <View>
+        <OverviewCard refreshKey={overviewKey} />
+        <View style={styles.filters}>
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Search students by name"
+            accessibilityLabel="Search students by name"
+            style={styles.input}
+            autoCorrect={false}
+            returnKeyType="search"
+          />
+          <View style={styles.chips}>
+            <Button label={filter.below === 60 ? "✓ Below 60%" : "Below 60%"} onPress={toggleBelow} secondary />
+            {hasFilter(filter) && <Button label="Clear filters" onPress={clearFilters} secondary />}
+          </View>
+          {hasFilter(filter) && (
+            <Text style={styles.active} accessibilityLiveRegion="polite">Showing: {describeFilter(filter).join(" · ")}</Text>
+          )}
+        </View>
+      </View>
+    ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [overviewKey, search, filterKey, toggleBelow, clearFilters]
+  );
+
+  const s = state;
+  const footer = !s ? undefined : (
+    <View style={styles.footer}>
+      {s.loadingMore && <ActivityIndicator accessibilityLabel="Loading more students" />}
+      {s.moreError && (
+        <View style={{ gap: 8, alignItems: "center" }}>
+          <Text style={styles.error}>Couldn't load more students: {s.moreError}</Text>
+          <Button label="Retry loading more" onPress={() => pager.retryMore()} />
+        </View>
+      )}
+      {s.phase === "ready" && s.nextPage === null && s.students.length > 0 && (
+        <Text style={styles.hint}>All {s.total} matching students shown.</Text>
+      )}
+    </View>
+  );
+
+  const empty = !s || s.phase === "loading" ? (
+    <ActivityIndicator size="large" style={{ margin: 24 }} accessibilityLabel="Loading students" />
+  ) : s.phase === "error" ? (
+    <View style={styles.center}>
+      <Text style={styles.error}>Couldn't load students: {s.error}</Text>
+      <Text style={styles.hint}>API: {API_BASE_URL}</Text>
+      <Button label="Retry" onPress={() => pager.load()} />
+    </View>
+  ) : (
+    <Text style={[styles.hint, { margin: 24 }]}>No students match these filters.</Text>
+  );
 
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.screen}>
         <StatusBar style="dark" />
-        <Text style={styles.title} accessibilityRole="header">Gradebook</Text>
-        {loading && <ActivityIndicator size="large" style={styles.center} accessibilityLabel="Loading students" />}
-        {error && !loading && (
-          <View style={styles.center}>
-            <Text style={styles.errorText}>Couldn't load students: {error}</Text>
-            <Text style={styles.hint}>API: {API_BASE_URL}</Text>
-            <Pressable onPress={load} accessibilityRole="button" style={styles.button}>
-              <Text style={styles.buttonText}>Retry</Text>
-            </Pressable>
-          </View>
-        )}
-        {!loading && !error && (
-          <FlatList
-            data={students}
-            keyExtractor={(s) => String(s.id)}
-            renderItem={({ item }) => <StudentRowView student={item} expanded={item.id === expandedId} onToggle={toggle} />}
-            extraData={expandedId}
-            contentContainerStyle={{ paddingBottom: 24 }}
-          />
+        {selected ? (
+          <DetailScreen key={selected.id} id={selected.id} name={selected.name} onBack={() => setSelected(null)} />
+        ) : (
+          <>
+            <Text style={styles.title} accessibilityRole="header">Gradebook</Text>
+            {s?.refreshNotice && (
+              <Text style={styles.notice} accessibilityLiveRegion="polite">{s.refreshNotice}</Text>
+            )}
+            <FlatList
+              data={s?.phase === "ready" ? s.students : []}
+              keyExtractor={(x) => String(x.id)}
+              renderItem={({ item }) => <StudentRowView student={item} expanded={item.id === expandedId} onToggle={toggle} onOpen={open} />}
+              extraData={expandedId}
+              ListHeaderComponent={header}
+              ListEmptyComponent={empty}
+              ListFooterComponent={footer}
+              onEndReached={() => pager.loadMore()}
+              onEndReachedThreshold={0.4}
+              keyboardShouldPersistTaps="handled"
+              refreshControl={<RefreshControl refreshing={!!s?.refreshing} onRefresh={onRefresh} />}
+              contentContainerStyle={{ paddingBottom: 24 }}
+            />
+          </>
         )}
       </SafeAreaView>
     </SafeAreaProvider>
@@ -62,8 +143,12 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#f3f4f6" },
   title: { fontSize: 26, fontWeight: "800", color: "#111827", paddingHorizontal: 16, paddingVertical: 10 },
   center: { padding: 24, alignItems: "center", gap: 10 },
-  errorText: { fontSize: 16, color: "#991b1b", textAlign: "center" },
-  hint: { fontSize: 13, color: "#4b5563", textAlign: "center" },
-  button: { minHeight: 48, minWidth: 120, paddingHorizontal: 20, justifyContent: "center", alignItems: "center", backgroundColor: "#1d4ed8", borderRadius: 10 },
-  buttonText: { color: "#fff", fontSize: 16, fontWeight: "700" },
+  error: { fontSize: 16, color: "#991b1b", textAlign: "center" },
+  hint: { fontSize: 14, color: "#4b5563", textAlign: "center" },
+  notice: { backgroundColor: "#fef3c7", color: "#78350f", fontSize: 15, paddingHorizontal: 14, paddingVertical: 8, marginHorizontal: 12, borderRadius: 8 },
+  filters: { paddingHorizontal: 12, paddingVertical: 6, gap: 8 },
+  input: { minHeight: 48, borderWidth: 1, borderColor: "#9ca3af", borderRadius: 10, paddingHorizontal: 12, fontSize: 16, backgroundColor: "#fff" },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  active: { fontSize: 14, color: "#1f2937", fontWeight: "600" },
+  footer: { padding: 16, alignItems: "center", gap: 8 },
 });

@@ -1,7 +1,7 @@
 import { API_BASE_URL } from "./config";
-import { StudentsPage } from "./types";
+import type { Filter, Overview, StudentDetail, StudentsPage } from "./types";
 
-export async function getJson<T>(path: string, timeoutMs = 15000): Promise<T> {
+export async function getJson<T>(path: string, timeoutMs = 20000): Promise<T> {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -20,4 +20,16 @@ export async function getJson<T>(path: string, timeoutMs = 15000): Promise<T> {
   }
 }
 
-export const fetchStudents = (page: number) => getJson<StudentsPage>(`/students?page=${page}`);
+export function filterQuery(f: Filter): string {
+  const p = new URLSearchParams();
+  if (f.q) p.set("q", f.q);
+  if (f.below !== undefined) p.set("below", String(f.below));
+  if (f.missing) p.set("missing", f.missing);
+  if (f.pending) p.set("pending", f.pending);
+  return p.toString();
+}
+
+export const fetchStudents = (page: number, filter: Filter = {}) =>
+  getJson<StudentsPage>(`/students?page=${page}${filterQuery(filter) ? "&" + filterQuery(filter) : ""}`);
+export const fetchOverview = () => getJson<Overview>("/course/overview");
+export const fetchStudent = (id: number) => getJson<StudentDetail>(`/students/${id}`, 30000);
