@@ -7,7 +7,8 @@
     "start": "tsx src/index.ts",
     "stress": "tsx src/index.ts --stress",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "live-check": "tsx scripts/live-check.ts"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",

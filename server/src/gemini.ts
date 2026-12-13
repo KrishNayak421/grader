@@ -56,7 +56,7 @@ export const FUNCTIONS: FunctionDeclaration[] = [
   },
 ];
 
-export function geminiPicker(apiKey: string, model = "gemini-2.5-flash"): Picker {
+export function geminiPicker(apiKey: string, model = "gemini-3.5-flash-lite"): Picker {
   const ai = new GoogleGenAI({ apiKey });
   return async (message) => {
     const res = await ai.models.generateContent({
