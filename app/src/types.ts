@@ -61,3 +61,14 @@ export interface Overview {
   pendingItemCount: number;
   pendingStudentCount: number;
 }
+
+export type AskAction =
+  | { type: "showGradebook"; filter: Filter; label: string }
+  | { type: "openStudent"; studentId: number; name: string; label: string };
+
+export interface AskResponse {
+  reply: string;
+  action?: AskAction;
+  clarification?: { candidates: { id: number; name: string }[] };
+  refused?: boolean;
+}

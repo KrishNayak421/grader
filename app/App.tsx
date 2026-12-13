@@ -4,12 +4,13 @@ import { ActivityIndicator, BackHandler, FlatList, RefreshControl, StyleSheet, T
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { fetchStudents } from "./src/api";
 import { API_BASE_URL } from "./src/config";
+import { AskScreen } from "./src/AskScreen";
 import { DetailScreen } from "./src/DetailScreen";
 import { describeFilter, hasFilter } from "./src/format";
 import { OverviewCard } from "./src/OverviewCard";
 import { Pager, PagerState } from "./src/pager";
 import { StudentRowView } from "./src/StudentRowView";
-import type { Filter, StudentRow } from "./src/types";
+import type { AskAction, Filter, StudentRow } from "./src/types";
 import { Button } from "./src/ui";
 
 export default function App() {
@@ -18,6 +19,7 @@ export default function App() {
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [selected, setSelected] = useState<{ id: number; name: string } | null>(null);
   const [overviewKey, setOverviewKey] = useState(0);
+  const [showAsk, setShowAsk] = useState(false);
 
   const [state, setState] = useState<PagerState | null>(null);
   const pagerRef = useRef<Pager | null>(null);
@@ -47,6 +49,11 @@ export default function App() {
   const toggle = useCallback((id: number) => setExpandedId((c) => (c === id ? null : id)), []);
   const open = useCallback((s: StudentRow) => setSelected({ id: s.id, name: s.name }), []);
   const onRefresh = useCallback(() => { pager.refresh(); setOverviewKey((k) => k + 1); }, [pager]);
+  const applyAction = useCallback((a: AskAction) => {
+    setShowAsk(false);
+    if (a.type === "showGradebook") { setSearch(a.filter.q ?? ""); setFilter(a.filter); }
+    else setSelected({ id: a.studentId, name: a.name });
+  }, []);
   const clearFilters = useCallback(() => { setSearch(""); setFilter({}); }, []);
   const toggleBelow = useCallback(() => setFilter((f) => ({ ...f, below: f.below === 60 ? undefined : 60 })), []);
 
@@ -110,11 +117,18 @@ export default function App() {
     <SafeAreaProvider>
       <SafeAreaView style={styles.screen}>
         <StatusBar style="dark" />
+        {/* Ask stays mounted (hidden) so the chat and any draft survive navigation. */}
+        <View style={{ flex: 1, display: showAsk && !selected ? "flex" : "none" }}>
+          <AskScreen onAction={applyAction} onClose={() => setShowAsk(false)} />
+        </View>
         {selected ? (
           <DetailScreen key={selected.id} id={selected.id} name={selected.name} onBack={() => setSelected(null)} />
         ) : (
-          <>
-            <Text style={styles.title} accessibilityRole="header">Gradebook</Text>
+          <View style={{ flex: 1, display: showAsk ? "none" : "flex" }}>
+            <View style={styles.titleRow}>
+              <Text style={styles.title} accessibilityRole="header">Gradebook</Text>
+              <Button label="Ask the Class" onPress={() => setShowAsk(true)} />
+            </View>
             {s?.refreshNotice && (
               <Text style={styles.notice} accessibilityLiveRegion="polite">{s.refreshNotice}</Text>
             )}
@@ -132,7 +146,7 @@ export default function App() {
               refreshControl={<RefreshControl refreshing={!!s?.refreshing} onRefresh={onRefresh} />}
               contentContainerStyle={{ paddingBottom: 24 }}
             />
-          </>
+          </View>
         )}
       </SafeAreaView>
     </SafeAreaProvider>
@@ -141,6 +155,7 @@ export default function App() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#f3f4f6" },
+  titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", paddingRight: 12 },
   title: { fontSize: 26, fontWeight: "800", color: "#111827", paddingHorizontal: 16, paddingVertical: 10 },
   center: { padding: 24, alignItems: "center", gap: 10 },
   error: { fontSize: 16, color: "#991b1b", textAlign: "center" },

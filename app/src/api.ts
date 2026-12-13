@@ -33,3 +33,29 @@ export const fetchStudents = (page: number, filter: Filter = {}) =>
   getJson<StudentsPage>(`/students?page=${page}${filterQuery(filter) ? "&" + filterQuery(filter) : ""}`);
 export const fetchOverview = () => getJson<Overview>("/course/overview");
 export const fetchStudent = (id: number) => getJson<StudentDetail>(`/students/${id}`, 30000);
+
+export class AskError extends Error {
+  constructor(message: string, public code?: string) { super(message); }
+}
+
+export async function postAsk(message: string): Promise<import("./types").AskResponse> {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 30000);
+  try {
+    const res = await fetch(`${API_BASE_URL}/ask`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message }),
+      signal: ctrl.signal,
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new AskError(body.error ?? `Request failed (${res.status})`, body.code);
+    return body;
+  } catch (e: any) {
+    if (e instanceof AskError) throw e;
+    if (e?.name === "AbortError") throw new AskError("The request timed out.");
+    throw new AskError("Couldn't reach the server. Check your connection.");
+  } finally {
+    clearTimeout(t);
+  }
+}
