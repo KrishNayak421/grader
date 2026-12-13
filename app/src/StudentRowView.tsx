@@ -1,28 +1,35 @@
 import React, { memo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { itemStatus, pct, summary, TYPE_LABEL } from "./format";
+import { colors, radius } from "./theme";
 import { ItemType, StudentRow } from "./types";
-import { Button } from "./ui";
+import { Button, StatusChip } from "./ui";
 
 const TYPES: ItemType[] = ["quiz", "assignment", "midterm"];
 
 function Row({ student, expanded, onToggle, onOpen }: { student: StudentRow; expanded: boolean; onToggle: (id: number) => void; onOpen: (s: StudentRow) => void }) {
   const grade = pct(student.grade);
+  const atRisk = student.grade !== null && student.grade < 60;
   return (
     <View style={styles.card}>
       <Pressable
         onPress={() => onToggle(student.id)}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        accessibilityLabel={`${student.name}. Grade ${grade}. ${summary(student)}. ${expanded ? "Collapse" : "Expand"} details.`}
+        accessibilityLabel={`${student.name}. Grade ${grade}${atRisk ? ", below 60 percent" : ""}. ${summary(student)}. ${expanded ? "Collapse" : "Expand"} details.`}
         style={({ pressed }) => [styles.header, pressed && styles.pressed]}
       >
         <View style={styles.headerText}>
           <Text style={styles.name}>{student.name}</Text>
-          <Text style={styles.summary}>{summary(student)}</Text>
+          <View style={styles.chips}>
+            {student.missingCount > 0 && <StatusChip kind="missing" label={`${student.missingCount} missing`} />}
+            {student.pendingCount > 0 && <StatusChip kind="pending" label={`${student.pendingCount} awaiting grading`} />}
+            {student.missingCount === 0 && student.pendingCount === 0 && <Text style={styles.summary}>Nothing missing or pending</Text>}
+          </View>
         </View>
         <View style={styles.gradeBox}>
           <Text style={styles.grade}>{grade}</Text>
+          {atRisk && <StatusChip kind="missing" label="Below 60%" />}
           <Text style={styles.chevron}>{expanded ? "Hide ▲" : "Show ▼"}</Text>
         </View>
       </Pressable>
@@ -39,7 +46,7 @@ function Row({ student, expanded, onToggle, onOpen }: { student: StudentRow; exp
                 return (
                   <View key={i.id} style={styles.item} accessible accessibilityLabel={`${i.title}. ${st.label}. ${st.detail}`}>
                     <Text style={styles.itemTitle}>{i.title}</Text>
-                    <Text style={styles.itemStatus}>{st.label}</Text>
+                    <StatusChip kind={st.kind} label={st.label} />
                     <Text style={styles.itemDetail}>{st.detail}</Text>
                   </View>
                 );
@@ -55,20 +62,20 @@ function Row({ student, expanded, onToggle, onOpen }: { student: StudentRow; exp
 export const StudentRowView = memo(Row);
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: "#fff", borderRadius: 12, marginHorizontal: 12, marginVertical: 5, borderWidth: 1, borderColor: "#d8dde6" },
-  header: { flexDirection: "row", alignItems: "center", padding: 14, minHeight: 64, gap: 12 },
+  card: { backgroundColor: colors.card, borderRadius: radius.card, marginHorizontal: 12, marginVertical: 5, borderWidth: 1, borderColor: colors.border },
+  header: { flexDirection: "row", alignItems: "flex-start", padding: 14, minHeight: 64, gap: 12, borderRadius: radius.card },
   pressed: { backgroundColor: "#eef2f9" },
-  headerText: { flex: 1, flexShrink: 1 },
-  name: { fontSize: 17, fontWeight: "700", color: "#111827", flexShrink: 1 },
-  summary: { fontSize: 14, color: "#4b5563", marginTop: 2, flexShrink: 1 },
-  gradeBox: { alignItems: "flex-end", maxWidth: "40%" },
-  grade: { fontSize: 18, fontWeight: "800", color: "#111827", textAlign: "right" },
-  chevron: { fontSize: 13, color: "#1d4ed8", marginTop: 2 },
-  details: { borderTopWidth: 1, borderTopColor: "#e5e7eb", paddingHorizontal: 14, paddingBottom: 10 },
-  group: { marginTop: 10 },
-  groupTitle: { fontSize: 14, fontWeight: "700", color: "#374151", textTransform: "uppercase", letterSpacing: 0.5 },
-  item: { paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#d1d5db" },
-  itemTitle: { fontSize: 16, fontWeight: "600", color: "#111827" },
-  itemStatus: { fontSize: 14, fontWeight: "700", color: "#1f2937", marginTop: 1 },
-  itemDetail: { fontSize: 14, color: "#4b5563" },
+  headerText: { flex: 1, flexShrink: 1, gap: 6 },
+  name: { fontSize: 17, fontWeight: "700", color: colors.text, flexShrink: 1 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, alignItems: "center" },
+  summary: { fontSize: 14, color: colors.muted, flexShrink: 1 },
+  gradeBox: { alignItems: "flex-end", gap: 4, maxWidth: "42%" },
+  grade: { fontSize: 20, fontWeight: "800", color: colors.text, textAlign: "right" },
+  chevron: { fontSize: 13, color: colors.primary, fontWeight: "600" },
+  details: { borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: 14, paddingBottom: 10 },
+  group: { marginTop: 12 },
+  groupTitle: { fontSize: 13, fontWeight: "800", color: colors.muted, textTransform: "uppercase", letterSpacing: 0.6 },
+  item: { paddingVertical: 8, gap: 4, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  itemTitle: { fontSize: 16, fontWeight: "600", color: colors.text },
+  itemDetail: { fontSize: 14, color: colors.muted },
 });

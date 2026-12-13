@@ -3,7 +3,8 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-nat
 import { fetchStudent } from "./api";
 import { itemStatus, pct, TYPE_LABEL } from "./format";
 import type { Item, StudentDetail } from "./types";
-import { Button } from "./ui";
+import { colors, radius } from "./theme";
+import { Button, StatusChip } from "./ui";
 
 interface Props { id: number; name: string; onBack: () => void }
 
@@ -78,7 +79,8 @@ function Section({ title, subtitle, items, empty }: { title: string; subtitle: s
         return (
           <View key={i.id} style={styles.item} accessible accessibilityLabel={`${i.title}. ${st.label}. ${st.detail}`}>
             <Text style={styles.itemTitle}>{i.title}</Text>
-            <Text style={styles.line}>{st.label} — {st.detail}</Text>
+            <StatusChip kind={st.kind} label={st.label} />
+            <Text style={styles.line}>{st.detail}</Text>
           </View>
         );
       })}
@@ -88,16 +90,16 @@ function Section({ title, subtitle, items, empty }: { title: string; subtitle: s
 
 const styles = StyleSheet.create({
   container: { padding: 14, gap: 14 },
-  name: { fontSize: 26, fontWeight: "800", color: "#111827" },
-  box: { alignItems: "center", gap: 12, padding: 20, backgroundColor: "#fff", borderRadius: 12, borderWidth: 1, borderColor: "#d8dde6" },
-  loadingText: { fontSize: 16, color: "#374151", textAlign: "center" },
-  error: { fontSize: 16, color: "#991b1b", textAlign: "center" },
-  card: { backgroundColor: "#fff", borderRadius: 12, padding: 14, borderWidth: 1, borderColor: "#d8dde6", gap: 4 },
-  label: { fontSize: 14, color: "#4b5563", fontWeight: "700" },
-  big: { fontSize: 32, fontWeight: "800", color: "#111827" },
-  sectionTitle: { fontSize: 18, fontWeight: "800", color: "#111827" },
-  sub: { fontSize: 14, color: "#4b5563", marginBottom: 4 },
-  line: { fontSize: 15, color: "#1f2937" },
-  item: { paddingVertical: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#d1d5db" },
-  itemTitle: { fontSize: 16, fontWeight: "700", color: "#111827" },
+  name: { fontSize: 26, fontWeight: "800", color: colors.text },
+  box: { alignItems: "center", gap: 12, padding: 20, backgroundColor: colors.card, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border },
+  loadingText: { fontSize: 16, color: colors.muted, textAlign: "center" },
+  error: { fontSize: 16, color: colors.danger, textAlign: "center" },
+  card: { backgroundColor: colors.card, borderRadius: radius.card, padding: 14, borderWidth: 1, borderColor: colors.border, gap: 4 },
+  label: { fontSize: 14, color: colors.muted, fontWeight: "700" },
+  big: { fontSize: 32, fontWeight: "800", color: colors.text },
+  sectionTitle: { fontSize: 18, fontWeight: "800", color: colors.text },
+  sub: { fontSize: 14, color: colors.muted, marginBottom: 4 },
+  line: { fontSize: 15, color: colors.text },
+  item: { paddingVertical: 8, gap: 4, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  itemTitle: { fontSize: 16, fontWeight: "700", color: colors.text },
 });

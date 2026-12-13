@@ -12,6 +12,7 @@ import { Pager, PagerState } from "./src/pager";
 import { StudentRowView } from "./src/StudentRowView";
 import type { AskAction, Filter, StudentRow } from "./src/types";
 import { Button } from "./src/ui";
+import { colors } from "./src/theme";
 
 export default function App() {
   const [filter, setFilter] = useState<Filter>({});
@@ -154,15 +155,15 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#f3f4f6" },
+  screen: { flex: 1, backgroundColor: colors.bg },
   titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", paddingRight: 12 },
-  title: { fontSize: 26, fontWeight: "800", color: "#111827", paddingHorizontal: 16, paddingVertical: 10 },
+  title: { fontSize: 26, fontWeight: "800", color: colors.text, paddingHorizontal: 16, paddingVertical: 10 },
   center: { padding: 24, alignItems: "center", gap: 10 },
-  error: { fontSize: 16, color: "#991b1b", textAlign: "center" },
-  hint: { fontSize: 14, color: "#4b5563", textAlign: "center" },
-  notice: { backgroundColor: "#fef3c7", color: "#78350f", fontSize: 15, paddingHorizontal: 14, paddingVertical: 8, marginHorizontal: 12, borderRadius: 8 },
+  error: { fontSize: 16, color: colors.danger, textAlign: "center" },
+  hint: { fontSize: 14, color: colors.muted, textAlign: "center" },
+  notice: { backgroundColor: colors.noticeBg, color: colors.noticeText, fontSize: 15, paddingHorizontal: 14, paddingVertical: 8, marginHorizontal: 12, borderRadius: 8 },
   filters: { paddingHorizontal: 12, paddingVertical: 6, gap: 8 },
-  input: { minHeight: 48, borderWidth: 1, borderColor: "#9ca3af", borderRadius: 10, paddingHorizontal: 12, fontSize: 16, backgroundColor: "#fff" },
+  input: { minHeight: 48, borderWidth: 1, borderColor: "#9ca3af", borderRadius: 10, paddingHorizontal: 12, fontSize: 16, backgroundColor: colors.card },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   active: { fontSize: 14, color: "#1f2937", fontWeight: "600" },
   footer: { padding: 16, alignItems: "center", gap: 8 },

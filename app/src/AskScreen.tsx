@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, StyleSheet
 import { AskError, postAsk } from "./api";
 import type { AskAction, AskResponse } from "./types";
 import { Button } from "./ui";
+import { colors } from "./theme";
 
 interface Msg { id: number; role: "user" | "assistant"; text: string; res?: AskResponse }
 
@@ -90,16 +91,16 @@ export function AskScreen({ onAction, onClose }: { onAction: (a: AskAction) => v
 
 const styles = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, flexWrap: "wrap" },
-  title: { fontSize: 22, fontWeight: "800", color: "#111827", flexShrink: 1 },
-  hint: { fontSize: 15, color: "#374151" },
+  title: { fontSize: 22, fontWeight: "800", color: colors.text, flexShrink: 1 },
+  hint: { fontSize: 15, color: colors.muted },
   bubble: { borderRadius: 12, padding: 12, borderWidth: 1, gap: 4 },
   user: { backgroundColor: "#dbeafe", borderColor: "#93c5fd", alignSelf: "flex-end", maxWidth: "90%" },
-  bot: { backgroundColor: "#fff", borderColor: "#d8dde6", alignSelf: "stretch" },
-  who: { fontSize: 13, fontWeight: "700", color: "#4b5563" },
-  text: { fontSize: 16, color: "#111827" },
+  bot: { backgroundColor: colors.card, borderColor: colors.border, alignSelf: "stretch" },
+  who: { fontSize: 13, fontWeight: "700", color: colors.muted },
+  text: { fontSize: 16, color: colors.text },
   actions: { marginTop: 6, gap: 6, alignItems: "flex-start" },
-  error: { backgroundColor: "#fee2e2", margin: 12, padding: 12, borderRadius: 10, gap: 8 },
-  errorText: { fontSize: 15, color: "#7f1d1d" },
-  composer: { flexDirection: "row", alignItems: "flex-end", gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: "#d1d5db", backgroundColor: "#fff" },
+  error: { backgroundColor: colors.dangerBg, margin: 12, padding: 12, borderRadius: 10, gap: 8 },
+  errorText: { fontSize: 15, color: colors.danger },
+  composer: { flexDirection: "row", alignItems: "flex-end", gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.card },
   input: { flex: 1, minHeight: 48, maxHeight: 140, borderWidth: 1, borderColor: "#9ca3af", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, fontSize: 16 },
 });
