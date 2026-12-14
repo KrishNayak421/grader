@@ -1,4 +1,4 @@
-# Scholera course dashboard (phone-first)
+# Course Dashboard (phone-first)
 
 An instructor gradebook for one fictional course (45 students, 5 quizzes, 3 assignments, 1 midterm) in React Native (Expo + TypeScript), backed by a small Express API. The gradebook is the main feature; "Ask the Class" uses Gemini.
 
